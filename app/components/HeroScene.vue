@@ -11,13 +11,25 @@ const paused = ref(false)
 const menu = useTemplateRef<HTMLButtonElement>('menu')
 const header = useTemplateRef<HTMLElement>('header')
 const expanded = ref(false)
+const navigation = ['Home', 'Work', 'About', 'Skills', 'Music']
+const activePage = ref('Home')
+let sections: HTMLElement[] = []
 const scrolled = ref(false)
 const showBackToTop = ref(false)
 function updateScrollControls() {
   scrolled.value = window.scrollY >= 24
   showBackToTop.value = window.scrollY >= 220
+  // On tall screens the last anchor may reach the end of the page before
+  // the top of the player can reach the header.
+  const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+  const line = Math.max(100, window.innerHeight * .28)
+  const current = sections.find(section => section.getBoundingClientRect().top <= line)
+  activePage.value = atEnd ? 'Music' : current?.id.replace(/^./, c => c.toUpperCase()) ?? 'Home'
 }
-const navigation = ['Home', 'Work', 'About', 'Skills']
+function resized() {
+  if (window.innerWidth > 760) expanded.value = false
+  updateScrollControls()
+}
 const onOutside = (event: Event) => {
   if (!header.value?.contains(event.target as Node)) expanded.value = false
 }
@@ -55,6 +67,8 @@ function setupSky() {
   }).catch(() => { /* The pixel-art sky remains visible without a GPU. */ })
 }
 onMounted(() => {
+  sections = Array.from(document.querySelectorAll<HTMLElement>('#home, #work, #about, #skills, #music')).reverse()
+  window.addEventListener('resize', resized)
   updateScrollControls()
   window.addEventListener('scroll', updateScrollControls, { passive: true })
   window.addEventListener('pageshow', updateScrollControls)
@@ -75,6 +89,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', updateScrollControls)
   window.removeEventListener('pageshow', updateScrollControls)
+  window.removeEventListener('resize', resized)
   ++generation
   observe?.disconnect()
   stopSky?.()
@@ -86,26 +101,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <header ref="header" class="siteHeader" :class="{ pinned: scrolled, expanded }" @keydown.esc="dismiss">
+    <div class="top wrap">
+      <span class="location"><SiteIcon name="pin" />Lida, Belarus</span>
+      <div class="right">
+        <a href="#contact" class="button outline talk" @click="expanded = false"><SiteIcon name="mail" />Let’s talk</a>
+        <button ref="menu" class="menu" :aria-label="expanded ? 'Close menu' : 'Open menu'" aria-controls="nav"
+          :aria-expanded="expanded" @click="expanded = !expanded">
+          <span aria-hidden="true" /><span aria-hidden="true" />
+        </button>
+      </div>
+      <nav id="nav" :class="{ open: expanded }" aria-label="Main navigation">
+        <a v-for="name in navigation" :key="name" :href="'#' + name.toLowerCase()"
+          :aria-current="name === activePage ? 'location' : undefined" @click="expanded = false">{{ name }}<SiteIcon name="next" /></a>
+      </nav>
+    </div>
+  </header>
   <section id="home" ref="hero" class="hero" aria-labelledby="name">
     <div class="panorama" aria-hidden="true">
       <img src="/media/shore.webp" alt="" width="1672" height="941" fetchpriority="high">
       <canvas ref="sky" />
       <canvas ref="landscape" class="landscape" width="1672" height="941" />
     </div>
-    <header ref="header" class="top wrap" @keydown.esc="dismiss">
-      <span class="location"><SiteIcon name="pin" />Lida, Belarus</span>
-      <div class="right">
-        <a href="#contact" class="button outline talk" @click="expanded = false"><SiteIcon name="mail" />Let’s talk</a>
-        <button ref="menu" class="menu" :aria-label="expanded ? 'Close menu' : 'Open menu'" aria-controls="nav"
-          :aria-expanded="expanded" @click="expanded = !expanded">
-          <span /><span />
-        </button>
-      </div>
-      <nav id="nav" :class="{ open: expanded }" aria-label="Main navigation">
-        <a v-for="name in navigation" :key="name" :href="'#' + name.toLowerCase()"
-          :aria-current="name === 'Home' ? 'location' : undefined" @click="expanded = false">{{ name }}</a>
-      </nav>
-    </header>
     <div class="intro wrap">
       <div class="identity">
         <a href="#about" class="headshot" aria-label="About Igor"><img src="/media/igor.jpg" width="955" height="1280" alt="Igor Borisenko" fetchpriority="high"></a>
@@ -121,6 +138,7 @@ onBeforeUnmount(() => {
       <div class="social">
         <a :href="links.telegram" aria-label="Telegram" target="_blank" rel="noopener noreferrer"><SiteIcon name="telegram" /></a>
         <a :href="links.linkedin" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer"><SiteIcon name="linkedin" /></a>
+        <a :href="links.github" aria-label="GitHub" title="GitHub @nemeskalito" target="_blank" rel="noopener noreferrer"><SiteIcon name="github" /></a>
         <a :href="links.x" aria-label="X @nemescalito" title="X @nemescalito" target="_blank" rel="noopener noreferrer"><SiteIcon name="social-x" /></a>
       </div>
       <div class="sceneControls">
@@ -135,6 +153,7 @@ onBeforeUnmount(() => {
     </a>
   </section>
   <a class="backTop" href="#home" aria-label="Back to top" title="Back to top" :inert="!showBackToTop || undefined">
+    <svg class="progressRing" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" pathLength="1" /></svg>
     <SiteIcon name="next" />
   </a>
 </template>

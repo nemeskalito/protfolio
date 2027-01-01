@@ -143,9 +143,9 @@ export function mountLandscape(canvas: HTMLCanvasElement) {
   const clouds = [
     { x: 704, y: 198, speed: 9, size: .83, alpha: .36 },
     { x: 905, y: 79, speed: 5, size: .55, alpha: .36 },
-    { x: 1297, y: 446, speed: 12, size: .61, alpha: .54 },
+    { x: 1297, y: 318, speed: 12, size: .61, alpha: .44 },
     { x: 970, y: 404, speed: 8, size: .86, alpha: .59 },
-    { x: 1198, y: 486, speed: 7, size: .66, alpha: .63 },
+    { x: 1198, y: 420, speed: 7, size: .64, alpha: .52 },
     { x: 562, y: 359, speed: 10, size: .81, alpha: .37 },
   ].map((spec, i) => ({...spec, sprite:cloudBank(283 + i * 27, spec.y > 380)}))
   const waves = Array.from({length: 160}, () => {
@@ -162,13 +162,16 @@ export function mountLandscape(canvas: HTMLCanvasElement) {
     for (const q of clouds) {
       const x = 1580 - ((1580 - q.x + t * q.speed) % 1470)
       p.globalAlpha = q.alpha * min(1, (1580 - x) / 230, (x - 110) / 225)
-      p.drawImage(q.sprite, round(x), round(q.y + 3 * sin(t / 3 + q.x)), round(300 * q.size), round(78 * q.size))
+      // The moving hair starts at y=486. Keep the entire cloud sprite in the sky.
+      const height = round(78 * q.size)
+      const y = min(476 - height, round(q.y + 3 * sin(t / 3 + q.x)))
+      p.drawImage(q.sprite, round(x), y, round(300 * q.size), height)
     }
     p.globalAlpha = 1
     // A small flock crosses the sun. Near and far wings have different spans.
     for (let j = 0; j < 5; j++) {
       const x = 1470 - ((t * 29 + 323) % 1450) + j * 24
-      const y = 465 + sin(x / 126 + j * .3) * 22 + Math.abs(j - 2) * 9
+      const y = 429 + sin(x / 126 + j * .3) * 22 + Math.abs(j - 2) * 9
       const flap = sin(t * 5 + j * .8) * 4
       p.globalAlpha = .8 * max(0, min(1, (x - 640) / 180, (1440 - x) / 100))
       run(p, '#241439', x, y, x + 7, y - 2 - flap)

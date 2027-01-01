@@ -1,8 +1,10 @@
 export const links = {
   telegram: 'https://t.me/nemeskalito',
+  github: 'https://github.com/nemeskalito',
   linkedin: 'https://www.linkedin.com/in/igor-borisenko-b94806459/',
   platform: 'https://zargates.com/',
   x: 'https://x.com/nemescalito',
+  studio: 'https://t.me/pvpvibe_bot',
   bot: 'https://t.me/ZarGatesBot',
 } as const
 

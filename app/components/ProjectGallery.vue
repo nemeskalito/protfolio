@@ -4,75 +4,84 @@ import SiteIcon from './SiteIcon.vue'
 import { shots } from '../lib/content'
 
 const dialog = useTemplateRef<HTMLDialogElement>('viewer')
-const imageArea = useTemplateRef<HTMLDivElement>('imageArea')
 const tabs = useTemplateRef<HTMLElement>('tabs')
 const active = ref(0)
-const zoomed = ref(false)
 const selected = computed(() => shots[active.value]!)
 const count = computed(() => (active.value + 1) + ' / ' + shots.length)
-let origin: [number, number] | null = null
-let swiped = false
-function setZoom(next: boolean) {
-  zoomed.value = next
-  if (imageArea.value) {
-    imageArea.value.scrollLeft = 0
-    imageArea.value.scrollTop = 0
-  }
-}
+let origin: { x: number, y: number, id: number } | null = null
+let ignoreClick = false
+
 function select(index: number, focus = false) {
-  setZoom(false)
   active.value = (index + shots.length) % shots.length
   if (focus) tabs.value?.querySelectorAll('button')[active.value]?.focus()
 }
 function start(event: PointerEvent) {
-  swiped = false
-  origin = null
-  if (!event.isPrimary || zoomed.value) return
-  origin = [event.clientX, event.clientY]
-  if (event.pointerType === 'touch') (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  if (!event.isPrimary || event.button !== 0) return
+  ignoreClick = false
+  origin = { x: event.clientX, y: event.clientY, id: event.pointerId }
+  const target = event.currentTarget as HTMLElement
+  target.setPointerCapture(event.pointerId)
 }
 function end(event: PointerEvent) {
-  if (!origin) return
-  const dx = event.clientX - origin[0]
-  const dy = event.clientY - origin[1]
+  if (!origin || event.pointerId !== origin.id) return
+  const dx = event.clientX - origin.x
+  const dy = event.clientY - origin.y
   origin = null
-  if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) {
-    swiped = true
-    select(active.value + (dx < 0 ? 1 : -1))
-  }
+  ignoreClick = Math.max(Math.abs(dx), Math.abs(dy)) > 10
+  if (Math.abs(dx) >= Math.max(32, Math.abs(dy) * 1.3)) select(active.value + (dx < 0 ? 1 : -1))
 }
-function enlarge(e: MouseEvent) {
-  if (!swiped || !e.detail) dialog.value?.showModal()
-  swiped = false
+function cancel() {
+  origin = null
+  ignoreClick = true
+}
+function show(e: MouseEvent) {
+  if (!ignoreClick || !e.detail) dialog.value?.showModal()
+}
+function turn(e: MouseEvent) {
+  if (ignoreClick && e.detail) return
+  const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const back = e.detail && e.clientX < bounds.left + bounds.width / 2
+  select(active.value + (back ? -1 : 1))
+}
+function key(e: KeyboardEvent) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  select(active.value + (e.key === 'ArrowRight' ? 1 : -1), !!tabs.value?.contains(e.target as Node))
 }
 </script>
 
 <template>
-  <figure class="gallery">
-    <button class="screen" aria-label="Enlarge screenshot" aria-haspopup="dialog"
-      @click="enlarge" @pointerdown="start" @pointerup="end" @pointercancel="origin = null">
+  <figure class="gallery" aria-label="ZarGates website" @keydown="key">
+    <button class="screen" aria-label="Open screenshot gallery" aria-haspopup="dialog"
+      @click="show" @pointerdown="start" @pointerup="end" @pointercancel="cancel">
       <img v-for="(shot, i) in shots" :key="shot.title" :hidden="active !== i" width="1280" height="662"
         :src="shot.src" :alt="shot.alt" loading="lazy" draggable="false">
-      <span><SiteIcon name="expand" /></span>
+      <span class="openView"><SiteIcon name="expand" /></span>
     </button>
     <figcaption class="controls">
-      <div ref="tabs" class="choices" aria-label="ZarGates screenshots" role="group"
-        @keydown.left.prevent="select(active - 1, true)" @keydown.right.prevent="select(active + 1, true)">
+      <div ref="tabs" class="choices" aria-label="Choose a page" role="group">
         <button v-for="(shot, i) in shots" :key="shot.title" :aria-pressed="active === i" @click="select(i)">{{ shot.title }}</button>
       </div>
-      <span class="count" aria-live="polite">{{ count }}</span>
+      <div class="inlinePaging">
+        <button class="previous" aria-label="Previous screenshot" @click="select(active - 1)"><SiteIcon name="next" /></button>
+        <span class="count" aria-live="polite">{{ count }}</span>
+        <button class="forward" aria-label="Next screenshot" @click="select(active + 1)"><SiteIcon name="next" /></button>
+      </div>
     </figcaption>
   </figure>
-  <dialog ref="viewer" aria-label="ZarGates gallery" @close="setZoom(false)" @click.self="dialog?.close()"
-    @keydown.left.prevent="select(active - 1)" @keydown.right.prevent="select(active + 1)">
+  <dialog ref="viewer" aria-label="ZarGates screenshots" @click.self="dialog?.close()" @keydown="key">
     <div class="lightbar">
-      <strong aria-live="polite">{{ selected.title }} · {{ count }}</strong>
-      <button class="zoom" @click="setZoom(!zoomed)">{{ zoomed ? 'Fit image' : 'Zoom in' }}</button>
+      <strong aria-live="polite">{{ selected.title }}</strong>
       <button class="close" aria-label="Close preview" autofocus @click="dialog?.close()"><SiteIcon name="close" /></button>
     </div>
-    <div ref="imageArea" class="large" :class="{ zoomed }" @pointerdown="start" @pointerup="end" @pointercancel="origin = null">
-      <img :src="selected.src" :alt="selected.alt" width="1280" height="662" loading="lazy" draggable="false">
+    <button class="large" aria-label="Browse screenshots. Tap left for previous, right for next." @click="turn"
+      @pointerdown="start" @pointerup="end" @pointercancel="cancel">
+      <img :key="selected.src" :src="selected.src" :alt="selected.alt" width="1280" height="662" draggable="false">
+    </button>
+    <div class="paging">
+      <button class="previous" aria-label="Previous screenshot" @click="select(active - 1)"><SiteIcon name="next" /></button>
+      <span class="count" aria-live="polite">{{ count }}</span>
+      <button class="forward" aria-label="Next screenshot" @click="select(active + 1)"><SiteIcon name="next" /></button>
     </div>
-    <div class="paging"><button @click="select(active - 1)">Previous</button><button @click="select(active + 1)">Next</button></div>
   </dialog>
 </template>

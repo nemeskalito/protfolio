@@ -6,6 +6,7 @@ import IconSprite from './components/IconSprite.vue'
 import SiteIcon from './components/SiteIcon.vue'
 import HeroScene from './components/HeroScene.vue'
 import ProjectGallery from './components/ProjectGallery.vue'
+import WorkPlaylist from './components/WorkPlaylist.vue'
 import MobileProject from './components/MobileProject.vue'
 
 const portfolio = useTemplateRef<HTMLElement>('portfolio')
@@ -62,6 +63,7 @@ onBeforeUnmount(() => stopMotion?.())
           </div>
         </div>
       </section>
+      <WorkPlaylist />
     </main>
     <footer id="contact">
       <img class="echo" src="/media/shore.webp" width="1672" height="941" alt="" loading="lazy">
@@ -72,6 +74,7 @@ onBeforeUnmount(() => stopMotion?.())
           <div class="actions">
             <a class="button primary" :href="links.telegram" target="_blank" rel="noopener noreferrer"><SiteIcon name="telegram" />@nemeskalito</a>
             <a class="button outline" :href="links.linkedin" target="_blank" rel="noopener noreferrer"><SiteIcon name="linkedin" />LinkedIn</a>
+            <a class="button outline" :href="links.github" target="_blank" rel="noopener noreferrer"><SiteIcon name="github" />GitHub</a>
             <a class="button outline" :href="links.x" target="_blank" rel="noopener noreferrer" aria-label="X @nemescalito"><SiteIcon name="social-x" />@nemescalito</a>
           </div>
         </div>

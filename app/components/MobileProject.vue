@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { gsap } from 'gsap'
 import SiteIcon from './SiteIcon.vue'
+import { links } from '../lib/content'
 import { mobileScreens as screens } from '../lib/mobile'
 
 const selected = ref(0)
@@ -91,6 +92,10 @@ onBeforeUnmount(() => {
         <div :key="current.name">
           <h4>{{ current.title }}</h4>
           <p>{{ current.caption }}</p>
+          <a class="openTelegram" :href="current.group === 1 ? links.studio : links.bot" target="_blank" rel="noopener noreferrer">
+            <SiteIcon name="telegram" />{{ current.group === 1 ? 'Open Game Studio' : 'Open ZarGates' }}
+            <SiteIcon name="next" />
+          </a>
         </div>
       </div>
     </div>
@@ -100,7 +105,7 @@ onBeforeUnmount(() => {
           <div class="glass">
             <div class="screenTrack" :style="{ transform: 'translate3d(' + (-100 * selected) + '%,0,0)' }">
               <img v-for="(slide,i) of screens" :key="slide.src" :src="slide.src" :alt="slide.alt"
-                width="1125" height="2436" :aria-hidden="i !== selected" draggable="false" loading="lazy">
+                width="1125" height="2436" :class="{ trimBar: slide.group === 2 }" :aria-hidden="i !== selected" draggable="false" loading="lazy">
             </div>
             <span class="reflection" aria-hidden="true" />
           </div>
